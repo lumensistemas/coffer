@@ -50,12 +50,30 @@ it('cannot be JSON-encoded', function (): void {
 it('cannot be cloned', function (): void {
     $key = Key::generate();
 
-    clone $key;
+    // Wrapped in a closure so the clone is a used return value; a bare
+    // `clone $key;` statement gets stripped as dead code by Rector.
+    expect(static fn (): Key => clone $key)->toThrow(KeyProtectionException::class);
+});
+
+it('blocks the legacy serialization path', function (): void {
+    // __serialize() shadows __sleep() in serialize(), so exercise it directly.
+    Key::generate()->__sleep();
+})->throws(KeyProtectionException::class);
+
+it('blocks the legacy deserialization path', function (): void {
+    Key::generate()->__wakeup();
 })->throws(KeyProtectionException::class);
 
 it('cannot be exported via var_export', function (): void {
     Key::__set_state(['bytes' => str_repeat("\x01", Key::BYTES)]);
 })->throws(KeyProtectionException::class);
+
+it('cannot be used after being wiped', function (): void {
+    $key = Key::generate();
+    $key->wipe();
+
+    $key->bytes();
+})->throws(InvalidKeyException::class);
 
 it('redacts its material from debug output', function (): void {
     $dump = print_r(Key::generate()->__debugInfo(), true);
