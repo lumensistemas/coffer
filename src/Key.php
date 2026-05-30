@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace LumenSistemas\Coffer;
 
+use JsonSerializable;
 use LumenSistemas\Coffer\Contracts\Encoding;
 use LumenSistemas\Coffer\Encoding\Raw;
-use JsonSerializable;
 use LumenSistemas\Coffer\Exception\InvalidKeyException;
 use LumenSistemas\Coffer\Exception\KeyProtectionException;
 use SensitiveParameter;
@@ -54,9 +54,8 @@ final class Key implements JsonSerializable
      * Block serialization (modern path): the key must never be written to a
      * serialized blob, cache, session, or queue payload.
      *
-     * @return never
-     *
      * @throws KeyProtectionException
+     * @return never
      */
     public function __serialize(): array
     {
@@ -78,9 +77,8 @@ final class Key implements JsonSerializable
     /**
      * Block serialization (legacy path) for engines/extensions that bypass __serialize.
      *
-     * @return never
-     *
      * @throws KeyProtectionException
+     * @return never
      */
     public function __sleep(): array
     {
@@ -110,19 +108,6 @@ final class Key implements JsonSerializable
     }
 
     /**
-     * Block JSON encoding: the key must never be emitted in an API response,
-     * log line, or JSON payload.
-     *
-     * @return never
-     *
-     * @throws KeyProtectionException
-     */
-    public function jsonSerialize(): mixed
-    {
-        throw new KeyProtectionException('A Key cannot be JSON-encoded.');
-    }
-
-    /**
      * Block cloning so the secret is never silently duplicated into a second
      * lifetime that escapes {@see wipe()}.
      *
@@ -141,6 +126,18 @@ final class Key implements JsonSerializable
     public function __debugInfo(): array
     {
         return ['bytes' => $this->bytes === null ? '[wiped]' : '[redacted]'];
+    }
+
+    /**
+     * Block JSON encoding: the key must never be emitted in an API response,
+     * log line, or JSON payload.
+     *
+     * @throws KeyProtectionException
+     * @return never
+     */
+    public function jsonSerialize(): mixed
+    {
+        throw new KeyProtectionException('A Key cannot be JSON-encoded.');
     }
 
     /**
