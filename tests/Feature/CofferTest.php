@@ -6,6 +6,7 @@ use LumenSistemas\Coffer\Algo;
 use LumenSistemas\Coffer\Coffer;
 use LumenSistemas\Coffer\Encoding\Base64Url;
 use LumenSistemas\Coffer\Exception\DecryptionFailedException;
+use LumenSistemas\Coffer\Exception\KeyProtectionException;
 use LumenSistemas\Coffer\Exception\MalformedMessageException;
 use LumenSistemas\Coffer\Key;
 
@@ -81,3 +82,55 @@ it('rejects a tampered ciphertext', function (): void {
 
     $coffer->decrypt($message);
 })->throws(DecryptionFailedException::class);
+
+it('cannot be serialized', function (): void {
+    serialize(Coffer::xchacha(Coffer::generateKey()));
+})->throws(KeyProtectionException::class);
+
+it('cannot be unserialized', function (): void {
+    // Hand-crafted payload naming the class — must refuse to hydrate.
+    unserialize('O:27:"LumenSistemas\Coffer\Coffer":0:{}');
+})->throws(KeyProtectionException::class);
+
+it('blocks the legacy serialization path', function (): void {
+    // __serialize() shadows __sleep() in serialize(), so exercise it directly.
+    Coffer::xchacha(Coffer::generateKey())->__sleep();
+})->throws(KeyProtectionException::class);
+
+it('blocks the legacy deserialization path', function (): void {
+    Coffer::xchacha(Coffer::generateKey())->__wakeup();
+})->throws(KeyProtectionException::class);
+
+it('cannot be JSON-encoded', function (): void {
+    json_encode(Coffer::xchacha(Coffer::generateKey()));
+})->throws(KeyProtectionException::class);
+
+it('cannot be cloned', function (): void {
+    $coffer = Coffer::xchacha(Coffer::generateKey());
+
+    // Wrapped in a closure so the clone is a used return value; a bare
+    // `clone $coffer;` statement gets stripped as dead code by Rector.
+    expect(static fn (): Coffer => clone $coffer)->toThrow(KeyProtectionException::class);
+});
+
+it('cannot be exported via var_export', function (): void {
+    Coffer::__set_state(['algo' => Algo::XChaCha20Poly1305Ietf]);
+})->throws(KeyProtectionException::class);
+
+it('redacts the key from debug output', function (): void {
+    $dump = print_r(Coffer::xchacha(Coffer::generateKey())->__debugInfo(), true);
+
+    expect($dump)->toContain('[redacted]')
+        ->and($dump)->toContain('XChaCha20Poly1305Ietf');
+});
+
+it('does not leak key material through var_dump', function (): void {
+    $coffer = new Coffer(Algo::XChaCha20Poly1305Ietf, Key::fromBytes(str_repeat("\x41", Key::BYTES)));
+
+    ob_start();
+    var_dump($coffer);
+    $dump = (string) ob_get_clean();
+
+    expect($dump)->not->toContain(str_repeat('A', Key::BYTES))
+        ->and($dump)->toContain('[redacted]');
+});
