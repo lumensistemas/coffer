@@ -83,6 +83,23 @@ it('rejects a tampered ciphertext', function (): void {
     $coffer->decrypt($message);
 })->throws(DecryptionFailedException::class);
 
+it('rejects an envelope shorter than the header', function (): void {
+    Coffer::xchacha(Coffer::generateKey())->decrypt("\x01");
+})->throws(MalformedMessageException::class);
+
+it('rejects an unsupported envelope version', function (): void {
+    $framed = chr(99).chr(Algo::XChaCha20Poly1305Ietf->value).str_repeat("\x00", 64);
+
+    Coffer::xchacha(Coffer::generateKey())->decrypt($framed);
+})->throws(MalformedMessageException::class);
+
+it('rejects associated data when decrypting a non-AEAD message', function (): void {
+    $key = Key::generate();
+    $message = Coffer::xsalsa($key)->encrypt('hello');
+
+    Coffer::xsalsa($key)->decrypt($message, 'aad');
+})->throws(MalformedMessageException::class);
+
 it('cannot be serialized', function (): void {
     serialize(Coffer::xchacha(Coffer::generateKey()));
 })->throws(KeyProtectionException::class);
