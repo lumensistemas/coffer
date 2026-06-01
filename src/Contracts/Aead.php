@@ -7,6 +7,7 @@ namespace LumenSistemas\Coffer\Contracts;
 use LumenSistemas\Coffer\Exception\DecryptionFailedException;
 use LumenSistemas\Coffer\Exception\MalformedMessageException;
 use LumenSistemas\Coffer\Key;
+use SensitiveParameter;
 
 /**
  * A cipher that additionally authenticates associated data (AAD).
@@ -31,7 +32,7 @@ interface Aead extends Cipher
      *
      * @return string raw binary message laid out as `nonce || ciphertext || tag`
      */
-    public function encryptWithAad(string $plaintext, string $aad, Key $key): string;
+    public function encryptWithAad(#[SensitiveParameter] string $plaintext, #[SensitiveParameter] string $aad, Key $key): string;
 
     /**
      * Verify and decrypt a message, requiring a matching key and AAD.
@@ -44,5 +45,5 @@ interface Aead extends Cipher
      * @throws DecryptionFailedException when authentication fails: tampered ciphertext, wrong key, or AAD mismatch
      * @return string the recovered plaintext
      */
-    public function decryptWithAad(string $message, string $aad, Key $key): string;
+    public function decryptWithAad(string $message, #[SensitiveParameter] string $aad, Key $key): string;
 }

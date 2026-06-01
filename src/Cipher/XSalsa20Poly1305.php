@@ -8,6 +8,7 @@ use LumenSistemas\Coffer\Contracts\Cipher;
 use LumenSistemas\Coffer\Exception\DecryptionFailedException;
 use LumenSistemas\Coffer\Exception\MalformedMessageException;
 use LumenSistemas\Coffer\Key;
+use SensitiveParameter;
 
 /**
  * XSalsa20-Poly1305 authenticated encryption via libsodium's crypto_secretbox.
@@ -29,7 +30,7 @@ final class XSalsa20Poly1305 implements Cipher
     /**
      * {@inheritDoc}
      */
-    public function encrypt(string $plaintext, Key $key): string
+    public function encrypt(#[SensitiveParameter] string $plaintext, Key $key): string
     {
         $nonce = random_bytes(self::NONCE_BYTES);
 

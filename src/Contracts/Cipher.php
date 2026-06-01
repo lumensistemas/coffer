@@ -7,6 +7,7 @@ namespace LumenSistemas\Coffer\Contracts;
 use LumenSistemas\Coffer\Exception\DecryptionFailedException;
 use LumenSistemas\Coffer\Exception\MalformedMessageException;
 use LumenSistemas\Coffer\Key;
+use SensitiveParameter;
 
 /**
  * A symmetric authenticated cipher (AEAD or secretbox-style).
@@ -27,7 +28,7 @@ interface Cipher
      *
      * @return string raw binary message laid out as `nonce || ciphertext || tag`
      */
-    public function encrypt(string $plaintext, Key $key): string;
+    public function encrypt(#[SensitiveParameter] string $plaintext, Key $key): string;
 
     /**
      * Verify and decrypt a message produced by {@see encrypt()} under the same key.

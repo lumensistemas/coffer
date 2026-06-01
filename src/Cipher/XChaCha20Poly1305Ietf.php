@@ -8,6 +8,7 @@ use LumenSistemas\Coffer\Contracts\Aead;
 use LumenSistemas\Coffer\Exception\DecryptionFailedException;
 use LumenSistemas\Coffer\Exception\MalformedMessageException;
 use LumenSistemas\Coffer\Key;
+use SensitiveParameter;
 
 /**
  * XChaCha20-Poly1305-IETF AEAD via libsodium's crypto_aead_xchacha20poly1305_ietf.
@@ -28,7 +29,7 @@ final class XChaCha20Poly1305Ietf implements Aead
     /**
      * {@inheritDoc}
      */
-    public function encrypt(string $plaintext, Key $key): string
+    public function encrypt(#[SensitiveParameter] string $plaintext, Key $key): string
     {
         return $this->encryptWithAad($plaintext, '', $key);
     }
@@ -44,7 +45,7 @@ final class XChaCha20Poly1305Ietf implements Aead
     /**
      * {@inheritDoc}
      */
-    public function encryptWithAad(string $plaintext, string $aad, Key $key): string
+    public function encryptWithAad(#[SensitiveParameter] string $plaintext, #[SensitiveParameter] string $aad, Key $key): string
     {
         $nonce = random_bytes(self::NONCE_BYTES);
 
@@ -59,7 +60,7 @@ final class XChaCha20Poly1305Ietf implements Aead
     /**
      * {@inheritDoc}
      */
-    public function decryptWithAad(string $message, string $aad, Key $key): string
+    public function decryptWithAad(string $message, #[SensitiveParameter] string $aad, Key $key): string
     {
         if (mb_strlen($message, '8bit') < self::NONCE_BYTES + SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_ABYTES) {
             throw new MalformedMessageException('Message too short for XChaCha20-Poly1305-IETF.');
