@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace LumenSistemas\Coffer;
 
 use JsonSerializable;
+use LumenSistemas\Coffer\Concerns\ProtectsSecrets;
 use LumenSistemas\Coffer\Contracts\Encoding;
 use LumenSistemas\Coffer\Encoding\Raw;
 use LumenSistemas\Coffer\Exception\InvalidKeyException;
-use LumenSistemas\Coffer\Exception\KeyProtectionException;
 use SensitiveParameter;
 
 /**
@@ -36,6 +36,8 @@ use SensitiveParameter;
  */
 final class Key implements JsonSerializable
 {
+    use ProtectsSecrets;
+
     public const int BYTES = 32;
 
     // Not readonly: wipe() zeroes it in place via sodium_memzero (by-ref),
@@ -51,74 +53,6 @@ final class Key implements JsonSerializable
     }
 
     /**
-     * Block serialization (modern path): the key must never be written to a
-     * serialized blob, cache, session, or queue payload.
-     *
-     * @throws KeyProtectionException
-     * @return never
-     */
-    public function __serialize(): array
-    {
-        throw new KeyProtectionException('A Key cannot be serialized.');
-    }
-
-    /**
-     * Block deserialization (modern path).
-     *
-     * @param array<array-key, mixed> $data
-     *
-     * @throws KeyProtectionException
-     */
-    public function __unserialize(array $data): void
-    {
-        throw new KeyProtectionException('A Key cannot be unserialized.');
-    }
-
-    /**
-     * Block serialization (legacy path) for engines/extensions that bypass __serialize.
-     *
-     * @throws KeyProtectionException
-     * @return never
-     */
-    public function __sleep(): array
-    {
-        throw new KeyProtectionException('A Key cannot be serialized.');
-    }
-
-    /**
-     * Block deserialization (legacy path).
-     *
-     * @throws KeyProtectionException
-     */
-    public function __wakeup(): void
-    {
-        throw new KeyProtectionException('A Key cannot be unserialized.');
-    }
-
-    /**
-     * Block var_export() round-tripping, which would otherwise emit the raw bytes.
-     *
-     * @param array<array-key, mixed> $state
-     *
-     * @throws KeyProtectionException
-     */
-    public static function __set_state(array $state): self
-    {
-        throw new KeyProtectionException('A Key cannot be exported via var_export().');
-    }
-
-    /**
-     * Block cloning so the secret is never silently duplicated into a second
-     * lifetime that escapes {@see wipe()}.
-     *
-     * @throws KeyProtectionException
-     */
-    public function __clone(): void
-    {
-        throw new KeyProtectionException('A Key cannot be cloned.');
-    }
-
-    /**
      * Redact the key material from debug output (var_dump, dd, debuggers).
      *
      * @return array<string, string>
@@ -126,18 +60,6 @@ final class Key implements JsonSerializable
     public function __debugInfo(): array
     {
         return ['bytes' => $this->bytes === null ? '[wiped]' : '[redacted]'];
-    }
-
-    /**
-     * Block JSON encoding: the key must never be emitted in an API response,
-     * log line, or JSON payload.
-     *
-     * @throws KeyProtectionException
-     * @return never
-     */
-    public function jsonSerialize(): mixed
-    {
-        throw new KeyProtectionException('A Key cannot be JSON-encoded.');
     }
 
     /**
